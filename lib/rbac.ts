@@ -8,7 +8,7 @@ export const PERMISSIONS = [
   "position.read", "position.create", "position.update", "position.delete",
   "leave_type.read", "leave_type.create", "leave_type.update", "leave_type.delete",
   "leave_request.read", "leave_request.create", "leave_request.update",
-  "leave_request.delete", "leave_request.decide",
+  "leave_request.delete", "leave_request.decide", "leave_request.decide_direct_report",
   "leave_balance.read", "leave_balance.create", "leave_balance.update", "leave_balance.delete",
   "employee.read", "employee.create", "employee.update", "employee.delete", "employee.export",
   "audit_log.read", "audit_log.export",

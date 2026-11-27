@@ -462,8 +462,12 @@ export default function DashboardPage() {
                     {activityLabel(activity.action, activity.entity)}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {activity.user_email} ·{" "}
-                    {formatActivityDate(activity.created_at)}
+                    {activity.actor_type === "SYSTEM"
+                      ? activity.actor_label || "System"
+                      : activity.user_email ||
+                        activity.actor_label ||
+                        "Unknown user"}{" "}
+                    · {formatActivityDate(activity.created_at)}
                   </p>
                 </div>
               </div>

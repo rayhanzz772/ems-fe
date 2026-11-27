@@ -58,8 +58,10 @@ type Action = "CREATE" | "UPDATE" | "DELETE";
 type Entity = "Employee" | "User" | "Department";
 type AuditLog = {
   id: string;
-  user_id: string;
-  user_email: string;
+  user_id: string | null;
+  user_email: string | null;
+  actor_type: "USER" | "SYSTEM";
+  actor_label: string | null;
   action: Action;
   entity: Entity;
   entity_id: string;
@@ -70,7 +72,7 @@ type AuditLog = {
 
 type AuditLogApi = Omit<AuditLog, "id" | "user_id" | "entity_id"> & {
   id: string | number;
-  user_id: string | number;
+  user_id: string | number | null;
   entity_id: string | number;
 };
 
@@ -180,9 +182,18 @@ function normalizeLog(log: AuditLogApi): AuditLog {
   return {
     ...log,
     id: String(log.id),
-    user_id: String(log.user_id),
+    user_id: log.user_id === null ? null : String(log.user_id),
     entity_id: String(log.entity_id),
   };
+}
+
+function actorName(log: AuditLog) {
+  if (log.actor_type === "SYSTEM") return log.actor_label || "System";
+  return (
+    log.user_email ||
+    log.actor_label ||
+    (log.user_id ? `ID #${log.user_id}` : "Unknown user")
+  );
 }
 
 function formatDate(value: string) {
@@ -414,10 +425,12 @@ export default function AuditLogPage() {
                           </span>
                           <span>
                             <span className="block font-medium">
-                              {log.user_email}
+                              {actorName(log)}
                             </span>
                             <span className="block text-xs text-muted-foreground">
-                              ID #{log.user_id} changed record #{log.entity_id}
+                              {log.actor_type === "SYSTEM" || !log.user_id
+                                ? `System action on record #${log.entity_id}`
+                                : `ID #${log.user_id} changed record #${log.entity_id}`}
                             </span>
                           </span>
                         </div>
@@ -679,7 +692,7 @@ export default function AuditLogPage() {
                 <div>
                   <p className="text-muted-foreground">User</p>
                   <p className="mt-1 font-medium shrink-0 truncate">
-                    {selected.user_email}
+                    {actorName(selected)}
                   </p>
                 </div>
                 <div>

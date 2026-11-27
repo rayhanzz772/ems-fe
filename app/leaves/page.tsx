@@ -39,7 +39,7 @@ import { AccessDenied } from "@/components/access-denied";
 import { showError, showSuccess } from "@/lib/toast";
 import { tintStyle } from "@/lib/color";
 
-type LeaveStatus = "PENDING" | "APPROVED";
+type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 type StatusFilter = "ALL" | LeaveStatus;
 
 type PersonSummary = {
@@ -74,6 +74,7 @@ type LeaveRequestApi = {
   duration_days: number | string;
   reason: string;
   status: LeaveStatus;
+  current_level?: number | string | null;
   decision_note?: string | null;
   decided_at?: string | null;
   employee?: PersonSummary | null;
@@ -106,6 +107,7 @@ type LeaveEvent = {
   endDate: string;
   durationDays: number;
   status: LeaveStatus;
+  currentLevel: "LEVEL_1" | "LEVEL_2";
   reason: string;
   decisionNote: string;
   approver: string;
@@ -201,6 +203,7 @@ function normalizeLeave(value: LeaveRequestApi): LeaveEvent {
     endDate: value.end_date.slice(0, 10),
     durationDays: Number.isFinite(durationDays) ? durationDays : 0,
     status: value.status,
+    currentLevel: value.current_level === "LEVEL_1" ? "LEVEL_1" : "LEVEL_2",
     reason: value.reason ?? "",
     decisionNote: value.decision_note ?? "",
     approver: fullName(value.approver),
@@ -227,15 +230,6 @@ function dateIsValid(value: string) {
   );
 }
 
-function countDays(startDate: string, endDate: string) {
-  if (!dateIsValid(startDate) || !dateIsValid(endDate)) return 0;
-  const diff = Math.round(
-    (dateFromKey(endDate).getTime() - dateFromKey(startDate).getTime()) /
-      86400000,
-  );
-  return diff >= 0 ? diff + 1 : 0;
-}
-
 function eventInitials(name: string) {
   return name
     .split(/\s+/)
@@ -247,9 +241,14 @@ function eventInitials(name: string) {
 
 export default function LeavesPage() {
   const queryClient = useQueryClient();
-  const { can, loading: authLoading } = useAuth();
+  const { can, loading: authLoading, user } = useAuth();
   const canReadCalendar = can("leave_request.read");
   const canCreateRequest = can("leave_request.create");
+  // Cermin aturan BE persis: createLeaveRequest hanya mengizinkan pengajuan untuk
+  // orang lain bila user punya `leave_request.decide` (src/modules/leaves/controller.js).
+  // `employee.read` tidak ikut di sini; ia hanya menentukan daftar karyawan bisa dimuat.
+  const canCreateForOthers = can("leave_request.decide");
+  const selfEmployeeId = user?.employee_id ?? "";
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -325,7 +324,11 @@ export default function LeavesPage() {
 
   const employeeQuery = useQuery({
     queryKey: ["leaves", "eligible-employees"],
-    enabled: !authLoading && canCreateRequest && can("employee.read"),
+    enabled:
+      !authLoading &&
+      canCreateRequest &&
+      canCreateForOthers &&
+      can("employee.read"),
     queryFn: async () => {
       const params = new URLSearchParams({
         page: "1",
@@ -390,7 +393,7 @@ export default function LeavesPage() {
 
   function openCreate(date = selectedDate) {
     setSelectedDate(date);
-    setForm({ ...emptyForm, startDate: date, endDate: date });
+    setForm({ ...emptyForm, employeeId: selfEmployeeId, startDate: date, endDate: date });
     setFormError("");
     setFormOpen(true);
   }
@@ -400,9 +403,12 @@ export default function LeavesPage() {
     if (saving) return;
     setFormError("");
 
-    const durationDays = countDays(form.startDate, form.endDate);
     if (!form.employeeId || !form.leaveTypeId) {
-      setFormError("Select an employee and leave type.");
+      setFormError(
+        canCreateForOthers
+          ? "Select an employee and leave type."
+          : "Your account is not linked to an employee record. Ask HR to link it before filing leave.",
+      );
       return;
     }
     if (!dateIsValid(form.startDate) || !dateIsValid(form.endDate)) {
@@ -411,12 +417,6 @@ export default function LeavesPage() {
     }
     if (form.endDate < form.startDate) {
       setFormError("End date cannot be earlier than start date.");
-      return;
-    }
-    if (durationDays <= 0 || durationDays > 999.99) {
-      setFormError(
-        "Duration must be greater than 0 and no more than 999.99 days.",
-      );
       return;
     }
     const reason = form.reason.trim();
@@ -436,7 +436,6 @@ export default function LeavesPage() {
         leave_type_id: form.leaveTypeId,
         start_date: form.startDate,
         end_date: form.endDate,
-        duration_days: durationDays,
         reason,
       });
       setFormOpen(false);
@@ -490,11 +489,17 @@ export default function LeavesPage() {
     }
   }
 
+  const canDecideCurrent =
+    selectedRequest?.status === "PENDING" &&
+    (can("leave_request.decide") ||
+      (selectedRequest.currentLevel === "LEVEL_1" &&
+        can("leave_request.decide_direct_report")));
+
   async function decideRequest(status: "APPROVED" | "REJECTED") {
     if (
       !selectedRequest ||
       selectedRequest.status !== "PENDING" ||
-      !can("leave_request.decide") ||
+      !canDecideCurrent ||
       deciding
     ) {
       return;
@@ -561,14 +566,14 @@ export default function LeavesPage() {
             Leave calendar
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            View scheduled time off and submit leave requests for your team.
+            View scheduled time off and submit leave requests for yourself or
+            your team.
           </p>
         </div>
         {canCreateRequest && (
           <Button
             className="w-full sm:w-auto"
             onClick={() => openCreate()}
-            disabled={!can("employee.read") || !can("leave_type.read")}
           >
             <Plus /> Add leave request
           </Button>
@@ -779,9 +784,6 @@ export default function LeavesPage() {
                       type="button"
                       onClick={() => openCreate(selectedDate)}
                       className="hover:text-foreground"
-                      disabled={
-                        !can("employee.read") || !can("leave_type.read")
-                      }
                     >
                       Add a leave request for this day
                     </button>
@@ -915,6 +917,16 @@ export default function LeavesPage() {
                         year: "numeric",
                       })}
                     />
+                    {selectedRequest.status === "PENDING" && (
+                      <DetailField
+                        label="Current step"
+                        value={
+                          selectedRequest.currentLevel === "LEVEL_1"
+                            ? "Direct manager"
+                            : "HR"
+                        }
+                      />
+                    )}
                     <DetailField
                       label="Approver"
                       value={selectedRequest.approver}
@@ -962,8 +974,7 @@ export default function LeavesPage() {
                     </p>
                   )}
 
-                  {selectedRequest.status === "PENDING" &&
-                    can("leave_request.decide") && (
+                  {canDecideCurrent && (
                       <div className="space-y-2">
                         <Label htmlFor="leave-decision-note">
                           Decision note (optional)
@@ -982,8 +993,7 @@ export default function LeavesPage() {
                     )}
 
                   <DialogFooter>
-                    {selectedRequest.status === "PENDING" &&
-                      can("leave_request.decide") && (
+                    {canDecideCurrent && (
                         <>
                           <Button
                             variant="destructive"
@@ -1026,8 +1036,8 @@ export default function LeavesPage() {
           <DialogHeader>
             <DialogTitle>Submit leave request</DialogTitle>
             <DialogDescription>
-              Select an employee and leave type, then enter the request dates.
-              The duration is calculated from the dates.
+              Select a leave type and dates. The server calculates the effective
+              working days.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={saveLeave} className="space-y-4">
@@ -1041,7 +1051,7 @@ export default function LeavesPage() {
                 {formDataErrorMessage}
               </p>
             )}
-            {!can("employee.read") && (
+            {canCreateForOthers && !can("employee.read") && (
               <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
                 Employee read permission is required to choose an employee.
               </p>
@@ -1051,31 +1061,42 @@ export default function LeavesPage() {
                 Leave type read permission is required to choose a leave type.
               </p>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="leave-employee">Employee</Label>
-              <SelectMenu
-                id="leave-employee"
-                value={form.employeeId}
-                placeholder="Select employee"
-                disabled={!activeEmployees.length || employeeQuery.isPending}
-                options={activeEmployees.map((employee) => ({
-                  value: employee.id,
-                  label: `${employee.first_name} ${employee.last_name}${
-                    employee.employee_code
-                      ? ` (${employee.employee_code})`
-                      : ""
-                  }`,
-                }))}
-                onChange={(value) => setForm({ ...form, employeeId: value })}
-              />
-            </div>
+            {canCreateForOthers ? (
+              <div className="space-y-2">
+                <Label htmlFor="leave-employee">Employee</Label>
+                <SelectMenu
+                  id="leave-employee"
+                  value={form.employeeId}
+                  placeholder="Select employee"
+                  disabled={!activeEmployees.length || employeeQuery.isLoading}
+                  options={activeEmployees.map((employee) => ({
+                    value: employee.id,
+                    label: `${employee.first_name} ${employee.last_name}${
+                      employee.employee_code
+                        ? ` (${employee.employee_code})`
+                        : ""
+                    }`,
+                  }))}
+                  onChange={(value) => setForm({ ...form, employeeId: value })}
+                />
+              </div>
+            ) : selfEmployeeId ? (
+              <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                This request is filed for your own employee record.
+              </p>
+            ) : (
+              <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+                Your account is not linked to an employee record. Ask HR to link
+                it before filing leave.
+              </p>
+            )}
             <div className="space-y-2">
               <Label htmlFor="leave-type">Leave type</Label>
               <SelectMenu
                 id="leave-type"
                 value={form.leaveTypeId}
                 placeholder="Select leave type"
-                disabled={!activeLeaveTypes.length || typeQuery.isPending}
+                disabled={!activeLeaveTypes.length || typeQuery.isLoading}
                 options={activeLeaveTypes.map((type) => ({
                   value: type.id,
                   label: `${type.name}${
@@ -1113,17 +1134,10 @@ export default function LeavesPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="leave-duration">Duration (days)</Label>
-              <Input
-                id="leave-duration"
-                readOnly
-                value={countDays(form.startDate, form.endDate) || ""}
-                placeholder="Calculated from the dates"
-                className="bg-muted"
-              />
-              <p className="text-xs text-muted-foreground">
-                Calculated automatically from the start and end dates, counting
-                both days. Working days and holidays are not excluded.
+              <Label>Duration</Label>
+              <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                The server calculates effective working days, excluding
+                weekends and public holidays.
               </p>
             </div>
             <div className="space-y-2">
@@ -1151,10 +1165,11 @@ export default function LeavesPage() {
                 disabled={
                   saving ||
                   !canCreateRequest ||
-                  !can("employee.read") ||
-                  !can("leave_type.read") ||
-                  employeeQuery.isPending ||
-                  typeQuery.isPending
+                  !form.employeeId ||
+                  !form.leaveTypeId ||
+                  typeQuery.isLoading ||
+                  (canCreateForOthers &&
+                    (employeeQuery.isLoading || !can("employee.read")))
                 }
               >
                 {saving && <Spinner />}
@@ -1197,16 +1212,17 @@ function SummaryCard({
 }
 
 function StatusBadge({ status }: { status: LeaveStatus }) {
-  const approved = status === "APPROVED";
+  const styles: Record<LeaveStatus, string> = {
+    APPROVED: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    PENDING: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    REJECTED: "bg-destructive/10 text-destructive",
+    CANCELLED: "bg-muted text-muted-foreground",
+  };
   return (
     <span
-      className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${
-        approved
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-      }`}
+      className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${styles[status]}`}
     >
-      {approved ? "Approved" : "Pending"}
+      {status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
   );
 }

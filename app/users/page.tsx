@@ -67,6 +67,7 @@ type User = {
   email: string;
   role: UserRole;
   role_id?: string | number;
+  employee_id?: string | number | null;
   status: boolean;
   created_at?: string;
 };
@@ -74,6 +75,7 @@ type UserForm = {
   email: string;
   password: string;
   roleId: string;
+  employeeId: string;
   status: boolean;
 };
 type UserListPayload = {
@@ -97,11 +99,23 @@ type RoleRecord = {
 type RoleOption = { id: string; name: string };
 type RoleListData =
   RoleRecord[] | { items?: RoleRecord[]; roles?: RoleRecord[] };
+type EmployeeRecord = {
+  id?: string | number;
+  employee_code?: string;
+  first_name?: string;
+  last_name?: string;
+  status?: boolean;
+  employment_status?: string;
+};
+type EmployeeListData =
+  EmployeeRecord[] | { items?: EmployeeRecord[]; employees?: EmployeeRecord[] };
+type EmployeeOption = { id: string; label: string };
 
 const emptyForm: UserForm = {
   email: "",
   password: "",
   roleId: "",
+  employeeId: "",
   status: true,
 };
 
@@ -218,6 +232,43 @@ export default function UsersPage() {
     },
   });
 
+  const employeesQuery = useQuery({
+    queryKey: ["employees", "user-link"],
+    enabled: formOpen,
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: "1",
+        per_page: "100",
+        status: "true",
+        sort_by: "first_name",
+        sort_order: "ASC",
+      });
+      const response = await api.get<ApiResponse<EmployeeListData>>(
+        `/employees?${params.toString()}`,
+      );
+      const data = response.data;
+      const items = Array.isArray(data)
+        ? data
+        : (data.items ?? data.employees ?? []);
+      return items
+        .filter(
+          (employee) =>
+            employee.id !== undefined &&
+            employee.id !== null &&
+            (employee.status ?? true) &&
+            (employee.employment_status ?? "ACTIVE") === "ACTIVE",
+        )
+        .map<EmployeeOption>((employee) => ({
+          id: String(employee.id),
+          label: `${[employee.first_name, employee.last_name]
+            .filter(Boolean)
+            .join(" ") || "Unnamed employee"}${
+            employee.employee_code ? ` (${employee.employee_code})` : ""
+          }`,
+        }));
+    },
+  });
+
   const usersQuery = useQuery({
     enabled: !authLoading && can("user.read"),
     queryKey: usersQueryKey,
@@ -289,6 +340,10 @@ export default function UsersPage() {
       email: user.email,
       password: "",
       roleId: resolveRoleId(user),
+      employeeId:
+        user.employee_id === undefined || user.employee_id === null
+          ? ""
+          : String(user.employee_id),
       status: user.status,
     });
     setActionError("");
@@ -311,11 +366,15 @@ export default function UsersPage() {
     }
     setSavingUser(true);
     try {
-      const payload: Record<string, string | number | boolean> = {
+      const payload: Record<string, string | number | boolean | null> = {
         email: form.email.trim(),
         role_id: toRoleId(selectedRole.id),
         status: form.status,
       };
+      // Only touch the link when the employee list loaded, so a failed fetch cannot unlink silently.
+      if (employeesQuery.isSuccess) {
+        payload.employee_id = form.employeeId || null;
+      }
       if (form.password) payload.password = form.password;
       if (editing) {
         if (statusLocked) payload.status = editing.status;
@@ -884,6 +943,44 @@ export default function UsersPage() {
                     </option>
                   )}
               </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="user-employee">Employee record</Label>
+              <SelectMenu
+                id="user-employee"
+                value={form.employeeId}
+                placeholder={
+                  employeesQuery.isLoading
+                    ? "Loading employees..."
+                    : "Not linked"
+                }
+                disabled={employeesQuery.isLoading}
+                options={[
+                  { value: "", label: "Not linked" },
+                  ...(form.employeeId &&
+                  !(employeesQuery.data ?? []).some(
+                    (employee) => employee.id === form.employeeId,
+                  )
+                    ? [
+                        {
+                          value: form.employeeId,
+                          label: "Currently linked employee (inactive or unavailable)",
+                        },
+                      ]
+                    : []),
+                  ...(employeesQuery.data ?? []).map((employee) => ({
+                    value: employee.id,
+                    label: employee.label,
+                  })),
+                ]}
+                onChange={(value) =>
+                  setForm({ ...form, employeeId: value })
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                Linking an employee enables self-service leave and attendance
+                for this account.
+              </p>
             </div>
             <label
               className={`flex items-center gap-2 text-sm${

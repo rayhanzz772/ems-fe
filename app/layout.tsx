@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Employee Management System",
-  description: "Sign in or create your Employee Management System account.",
+  title: "HRIS",
+  description: "Sign in or create your HRIS account.",
   icons: {
     icon: "/assets/logo/logo-dark.png",
   },

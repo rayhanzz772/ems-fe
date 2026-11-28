@@ -5,8 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Eye,
   LogIn,
@@ -81,6 +79,8 @@ type AttendanceDay = {
   is_work_day: boolean;
   is_holiday: boolean;
   shift_id: string | null;
+  check_in_at: string | null;
+  check_out_at: string | null;
   late_minutes: number;
   early_leave_minutes: number;
   overtime_minutes: number;
@@ -237,33 +237,29 @@ function formatDay(value: string) {
       }).format(date);
 }
 
-function weekStartKey(value: string) {
-  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
-  const offset = date.getDay() === 0 ? -6 : 1 - date.getDay();
-  date.setDate(date.getDate() + offset);
-  return toDateKey(date);
-}
-
-function groupDaysByWeek(days: AttendanceDay[]) {
-  const weeks: { start: string; days: AttendanceDay[] }[] = [];
-  for (const day of days) {
-    const start = weekStartKey(day.date);
-    const last = weeks[weeks.length - 1];
-    if (last && last.start === start) last.days.push(day);
-    else weeks.push({ start, days: [day] });
+function buildMonthGrid(days: AttendanceDay[]) {
+  if (!days.length) return [];
+  const first = new Date(`${days[0].date}T00:00:00`);
+  const lead = first.getDay() === 0 ? 6 : first.getDay() - 1;
+  const cells: (AttendanceDay | null)[] = [...Array(lead).fill(null), ...days];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (AttendanceDay | null)[][] = [];
+  for (let index = 0; index < cells.length; index += 7) {
+    weeks.push(cells.slice(index, index + 7));
   }
   return weeks;
 }
 
-function weekLabel(startKey: string) {
-  const start = new Date(`${startKey}T00:00:00`);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  const format = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-  return `${format.format(start)} – ${format.format(end)}, ${end.getFullYear()}`;
+function formatTime(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(date);
 }
 
 function formatDateTime(value: string | null) {
@@ -431,7 +427,7 @@ export default function AttendancePage() {
   const selfEmployeeId = user?.employee_id ?? "";
   const [tab, setTab] = useState<string | null>(null);
   const [myPeriod, setMyPeriod] = useState(currentPeriod);
-  const [dayWeek, setDayWeek] = useState(0);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [todayKey] = useState(() => toDateKey(new Date()));
   const [punching, setPunching] = useState<"in" | "out" | null>(null);
   const [logsPeriod, setLogsPeriod] = useState(currentPeriod);
@@ -617,13 +613,13 @@ export default function AttendancePage() {
 
   const my = myQuery.data;
   const days = my?.days ?? [];
-  const dayWeeks = groupDaysByWeek(days);
-  const currentDayWeek = Math.min(
-    dayWeek,
-    Math.max(0, dayWeeks.length - 1),
-  );
-  const visibleDays = dayWeeks[currentDayWeek]?.days ?? [];
-  const currentWeekStart = dayWeeks[currentDayWeek]?.start ?? "";
+  const monthWeeks = buildMonthGrid(days);
+  // Bertahan pada pilihan terakhir; jatuh ke hari ini, lalu ke hari pertama.
+  const selectedDay =
+    days.find((day) => day.date === selectedDate) ??
+    days.find((day) => day.date === todayKey) ??
+    days[0] ??
+    null;
   // Check-out is intentionally never disabled from local data: the self endpoint
   // does not expose the open log, and an overnight shift can belong to last
   // month. The server answers 400 `No open check-in to close` when there is none.
@@ -1039,7 +1035,7 @@ export default function AttendancePage() {
                 onChange={(event) => {
                   if (event.target.value) {
                     setMyPeriod(event.target.value);
-                    setDayWeek(0);
+                    setSelectedDate(null);
                   }
                 }}
               />
@@ -1073,105 +1069,128 @@ export default function AttendancePage() {
             <CardHeader className="gap-1">
               <CardTitle>Daily record</CardTitle>
               <CardDescription>
-                Overtime and holiday work are reported separately because they
-                are paid at different rates.
+                Pick a day to see its punches. Overtime and holiday work are
+                reported separately because they are paid at different rates.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto px-4">
-                <Table className="min-w-[760px] overflow-hidden rounded-lg border">
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead>Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Worked</TableHead>
-                      <TableHead>Late</TableHead>
-                      <TableHead>Early leave</TableHead>
-                      <TableHead>Overtime</TableHead>
-                      <TableHead>Holiday work</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {myQuery.isLoading &&
-                      Array.from({ length: 6 }, (_, index) => (
-                        <TableRow key={index}>
-                          {Array.from({ length: 7 }, (_, cell) => (
-                            <TableCell key={cell}>
-                              <Skeleton className="h-5 w-16" />
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
-                    {visibleDays.map((day) => (
-                      <TableRow key={day.date}>
-                        <TableCell className="whitespace-nowrap">
-                          {formatDay(day.date)}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={day.status} />
-                        </TableCell>
-                        <TableCell>{day.worked_minutes} min</TableCell>
-                        <TableCell>
-                          {day.late_minutes ? `${day.late_minutes} min` : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {day.early_leave_minutes
-                            ? `${day.early_leave_minutes} min`
-                            : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {day.overtime_minutes
-                            ? `${day.overtime_minutes} min`
-                            : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {day.holiday_worked_minutes
-                            ? `${day.holiday_worked_minutes} min`
-                            : "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {!myQuery.isLoading && !days.length && (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="h-32 text-center text-muted-foreground"
-                        >
-                          No attendance data for this period.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  {dayWeeks.length
-                    ? `${weekLabel(currentWeekStart)} · ${visibleDays.length} days`
-                    : "No days in this period"}
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={currentDayWeek === 0}
-                    onClick={() => setDayWeek(Math.max(0, currentDayWeek - 1))}
-                  >
-                    <ChevronLeft /> Previous week
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      !dayWeeks.length || currentDayWeek >= dayWeeks.length - 1
-                    }
-                    onClick={() =>
-                      setDayWeek(Math.min(dayWeeks.length - 1, currentDayWeek + 1))
-                    }
-                  >
-                    Next week <ChevronRight />
-                  </Button>
+            <CardContent className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+              <div className="space-y-2">
+                <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-muted-foreground">
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                    (label) => (
+                      <span key={label}>{label}</span>
+                    ),
+                  )}
                 </div>
+                {myQuery.isLoading ? (
+                  <Skeleton className="h-44 rounded-md" />
+                ) : monthWeeks.length ? (
+                  monthWeeks.map((week, index) => (
+                    <div key={index} className="grid grid-cols-7 gap-1">
+                      {week.map((day, cell) =>
+                        day ? (
+                          <button
+                            key={day.date}
+                            type="button"
+                            onClick={() => setSelectedDate(day.date)}
+                            aria-label={`${formatDay(day.date)}, ${statusLabels[day.status] ?? day.status}`}
+                            aria-pressed={selectedDay?.date === day.date}
+                            className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md border p-1 text-xs transition ${statusStyles[day.status]} ${
+                              selectedDay?.date === day.date
+                                ? "border-ring ring-2 ring-ring/40"
+                                : "border-transparent hover:border-border"
+                            } ${day.date === todayKey ? "font-semibold" : ""}`}
+                          >
+                            <span>{Number(day.date.slice(8, 10))}</span>
+                            <span className="hidden text-[9px] uppercase tracking-wide opacity-80 sm:block">
+                              {statusLabels[day.status] ?? day.status}
+                            </span>
+                          </button>
+                        ) : (
+                          <div key={`empty-${cell}`} />
+                        ),
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex h-32 items-center justify-center rounded-md border text-sm text-muted-foreground">
+                    No attendance data for this period.
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-muted-foreground">
+                  {(
+                    [
+                      "PRESENT",
+                      "LATE",
+                      "ABSENT",
+                      "LEAVE",
+                      "HOLIDAY",
+                    ] as DayStatus[]
+                  ).map((status) => (
+                    <span key={status} className="flex items-center gap-1.5">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-sm ${statusStyles[status]}`}
+                      />
+                      {statusLabels[status]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-lg border bg-muted/20 p-4">
+                {selectedDay ? (
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">
+                        {formatDay(selectedDay.date)}
+                      </p>
+                      <StatusBadge status={selectedDay.status} />
+                    </div>
+                    <dl className="space-y-2 text-sm">
+                      {[
+                        ["Check in", formatTime(selectedDay.check_in_at)],
+                        ["Check out", formatTime(selectedDay.check_out_at)],
+                        ["Worked", `${selectedDay.worked_minutes} min`],
+                        [
+                          "Late",
+                          selectedDay.late_minutes
+                            ? `${selectedDay.late_minutes} min`
+                            : "—",
+                        ],
+                        [
+                          "Early leave",
+                          selectedDay.early_leave_minutes
+                            ? `${selectedDay.early_leave_minutes} min`
+                            : "—",
+                        ],
+                        [
+                          "Overtime",
+                          selectedDay.overtime_minutes
+                            ? `${selectedDay.overtime_minutes} min`
+                            : "—",
+                        ],
+                        [
+                          "Holiday work",
+                          selectedDay.holiday_worked_minutes
+                            ? `${selectedDay.holiday_worked_minutes} min`
+                            : "—",
+                        ],
+                      ].map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="font-medium">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Select a day to see its detail.
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -118,6 +118,9 @@ export function Header() {
     pathname === "/positions" ||
     pathname === "/employees" ||
     pathname === "/leaves" ||
+    pathname === "/attendance" ||
+    pathname === "/shifts" ||
+    pathname === "/holidays" ||
     pathname === "/audit-logs" ||
     pathname === "/api-documentation" ||
     pathname === "/roles";
@@ -165,6 +168,9 @@ export function Header() {
     "/positions": { section: "Management", label: "Positions" },
     "/employees": { section: "Management", label: "Employees" },
     "/leaves": { section: "Management", label: "Leaves" },
+    "/attendance": { section: "Management", label: "Attendance" },
+    "/shifts": { section: "Management", label: "Shifts" },
+    "/holidays": { section: "Management", label: "Holidays" },
     "/audit-logs": { section: "System", label: "Audit Log" },
     "/api-documentation": { section: "System", label: "API Docs" },
     "/roles": { section: "Management", label: "Roles" },

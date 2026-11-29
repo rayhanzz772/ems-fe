@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Tauri crate + staged desktop server (generated).
+    "src-tauri/**",
   ]),
 ]);
 

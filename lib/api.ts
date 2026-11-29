@@ -37,6 +37,18 @@ export async function apiRequest<T>(
   options: RequestInit = {},
   retried = false,
 ): Promise<T> {
+  const method = (options.method ?? "GET").toUpperCase();
+  if (
+    method !== "GET" &&
+    typeof navigator !== "undefined" &&
+    !navigator.onLine
+  ) {
+    throw new ApiError(
+      "You are offline. Changes can be sent when the connection returns.",
+      0,
+    );
+  }
+
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (options.body && !headers.has("Content-Type")) {

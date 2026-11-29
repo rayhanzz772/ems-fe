@@ -935,9 +935,9 @@ export default function LeavesPage() {
                       label="Decision time"
                       value={
                         selectedRequest.decidedAt
-                          ? new Date(selectedRequest.decidedAt).toLocaleString(
-                              "d",
-                            )
+                          ? new Date(
+                              selectedRequest.decidedAt,
+                            ).toLocaleString()
                           : "Not decided"
                       }
                     />

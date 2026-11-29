@@ -11,8 +11,42 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getMe, logout as apiLogout, type AuthUser } from "@/lib/api";
+import {
+  ApiError,
+  getMe,
+  logout as apiLogout,
+  type AuthUser,
+} from "@/lib/api";
 import { canPermission, getPermissions } from "@/lib/rbac";
+import { clearQueryCache } from "@/lib/offline-cache";
+
+const AUTH_STORAGE_KEY = "ems-auth-user-v1";
+
+function readStoredUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredUser(user: AuthUser) {
+  try {
+    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+  } catch {
+    // Storage penuh tidak boleh menghalangi sesi online.
+  }
+}
+
+function clearStoredUser() {
+  try {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -33,13 +67,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const currentRequestId = ++requestId.current;
-    queryClient.clear();
     setLoading(true);
     try {
       const currentUser = await getMe();
-      if (currentRequestId === requestId.current) setUser(currentUser);
-    } catch {
-      if (currentRequestId === requestId.current) setUser(null);
+      if (currentRequestId === requestId.current) {
+        const stored = readStoredUser();
+        if (stored && stored.id !== currentUser.id) queryClient.clear();
+        setUser(currentUser);
+        writeStoredUser(currentUser);
+      }
+    } catch (error) {
+      if (currentRequestId !== requestId.current) return;
+      if (error instanceof ApiError && error.status === 401) {
+        queryClient.clear();
+        clearStoredUser();
+        clearQueryCache();
+        setUser(null);
+      } else {
+        // Offline atau backend tidak terjangkau: pakai sesi terakhir.
+        setUser(readStoredUser());
+      }
     } finally {
       if (currentRequestId === requestId.current) setLoading(false);
     }
@@ -54,8 +101,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     requestId.current += 1;
     setUser(null);
     setLoading(false);
+    clearStoredUser();
     queryClient.clear();
-    await apiLogout();
+    clearQueryCache();
+    try {
+      await apiLogout();
+    } catch {
+      // Offline logout tetap mengakhiri sesi lokal.
+    }
   }, [queryClient]);
 
   const value = useMemo(

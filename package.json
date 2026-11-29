@@ -6,12 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "desktop:stage": "node scripts/stage-desktop.mjs",
+    "desktop:build": "npm run build && npm run desktop:stage && tauri build"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
     "@radix-ui/react-dialog": "^1.1.23",
+    "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/react-query": "^5.104.1",
+    "@tanstack/react-query-persist-client": "^5.108.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.4.0",
@@ -27,6 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

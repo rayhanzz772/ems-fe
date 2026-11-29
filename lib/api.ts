@@ -93,10 +93,21 @@ export const api = {
   delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
 };
 
+export type AuthEmployee = {
+  id: string;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  department: string | null;
+  position: string | null;
+  branch: string | null;
+};
+
 export type AuthUser = {
   id: string;
   email: string;
   employee_id?: string | null;
+  employee?: AuthEmployee | null;
   role: string;
   status?: boolean;
   permissions?: string[];

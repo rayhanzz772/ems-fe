@@ -1,6 +1,12 @@
 "use client";
 
-import { Bell, ChevronDown, ChevronRight, LogOut, MonitorSmartphone } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  LogOut,
+  MonitorSmartphone,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -358,7 +364,7 @@ export function Header() {
                     aria-label="Open user menu"
                     title="Open user menu"
                   >
-                    <div className="flex size-8 items-center justify-center rounded-full bg-button-primary/90 hover:bg-button-primary/80 text-xs font-semibold text-button-text">
+                    <div className="flex size-8 items-center justify-center rounded-full border border-[#0A5BD9] bg-gradient-to-b from-[#3D86FF] to-[#0B67FF] text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-95">
                       {userInitials}
                     </div>
                     <span className="hidden text-sm font-medium text-foreground sm:inline">
@@ -382,7 +388,10 @@ export function Header() {
                         }}
                         className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-foreground transition hover:bg-muted"
                       >
-                        <MonitorSmartphone className="size-4" aria-hidden="true" />
+                        <MonitorSmartphone
+                          className="size-4"
+                          aria-hidden="true"
+                        />
                         Sessions
                       </button>
                       <button
@@ -486,12 +495,11 @@ export function Header() {
                 </div>
               </div>
             ))}
-            {!sessionsQuery.isPending &&
-              sessionsQuery.data?.length === 0 && (
-                <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                  No active sessions.
-                </p>
-              )}
+            {!sessionsQuery.isPending && sessionsQuery.data?.length === 0 && (
+              <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                No active sessions.
+              </p>
+            )}
           </div>
 
           <DialogFooter>

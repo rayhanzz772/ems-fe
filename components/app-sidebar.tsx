@@ -7,6 +7,9 @@ import {
   Building2,
   BriefcaseBusiness,
   CalendarDays,
+  CalendarCheck,
+  Clock3,
+  Timer,
   UsersRound,
   UserGroup,
   IdCardLanyard,
@@ -104,6 +107,24 @@ const navSections: NavSection[] = [
         icon: CalendarDays,
         permission: "leave_request.read",
       },
+      {
+        title: "Attendance",
+        href: "/attendance",
+        icon: Clock3,
+        permission: "attendance.read_self",
+      },
+      {
+        title: "Shifts",
+        href: "/shifts",
+        icon: Timer,
+        permission: "shift.read",
+      },
+      {
+        title: "Holidays",
+        href: "/holidays",
+        icon: CalendarCheck,
+        permission: "holiday.read",
+      },
     ],
   },
   {
@@ -137,6 +158,9 @@ export function AppSidebar() {
     pathname.startsWith("/positions") ||
     pathname.startsWith("/employees") ||
     pathname.startsWith("/leaves") ||
+    pathname.startsWith("/attendance") ||
+    pathname.startsWith("/shifts") ||
+    pathname.startsWith("/holidays") ||
     pathname.startsWith("/audit-logs") ||
     pathname.startsWith("/api-documentation") ||
     pathname.startsWith("/roles");

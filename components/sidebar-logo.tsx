@@ -10,7 +10,7 @@ export function SidebarLogo({ className }: SidebarLogoProps) {
   return (
     <Link
       href="/dashboard"
-      aria-label="Employee Management System"
+      aria-label="HRIS System"
       className={cn(
         "group/logo flex w-full items-center gap-3 rounded-lg py-1.5",
         className,
@@ -19,7 +19,7 @@ export function SidebarLogo({ className }: SidebarLogoProps) {
       <div className="relative flex size-8 shrink-0 items-center justify-center">
         <Image
           src="/assets/logo/logo-dark.png"
-          alt="Employee Management System"
+          alt="HRIS System"
           width={768}
           height={796}
           sizes="32px"
@@ -28,7 +28,7 @@ export function SidebarLogo({ className }: SidebarLogoProps) {
         />
         <Image
           src="/assets/logo/logo-white.png"
-          alt="Employee Management System"
+          alt="HRIS System"
           width={768}
           height={796}
           sizes="32px"
@@ -39,11 +39,11 @@ export function SidebarLogo({ className }: SidebarLogoProps) {
       <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden">
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-medium tracking-tight text-foreground">
-            EMS
+            HRIS
           </span>
         </div>
         <span className="truncate text-[11px] font-normal text-muted-foreground">
-          Employee Management System
+          HRIS System
         </span>
       </div>
     </Link>

@@ -42,3 +42,8 @@ next-env.d.ts
 
 # graphify cache
 /graphify-out
+
+# tauri
+/src-tauri/target
+/src-tauri/gen
+/src-tauri/resources/server

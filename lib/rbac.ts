@@ -8,16 +8,23 @@ export const PERMISSIONS = [
   "position.read", "position.create", "position.update", "position.delete",
   "leave_type.read", "leave_type.create", "leave_type.update", "leave_type.delete",
   "leave_request.read", "leave_request.create", "leave_request.update",
-  "leave_request.delete", "leave_request.decide",
+  "leave_request.delete", "leave_request.decide", "leave_request.decide_direct_report",
   "leave_balance.read", "leave_balance.create", "leave_balance.update", "leave_balance.delete",
   "employee.read", "employee.create", "employee.update", "employee.delete", "employee.export",
+  "attendance.read", "attendance.read_self", "attendance.record_self", "attendance.update",
+  "attendance.export", "attendance.adjust.request", "attendance.adjust.decide",
+  "attendance.summary.close", "shift.read", "shift.create", "shift.update", "shift.delete",
+  "shift.assign", "holiday.read", "holiday.manage",
   "audit_log.read", "audit_log.export",
 ] as const;
 
+// Fallback only: `/auth/get-me` normally sends the permission list from the DB.
+// Keep it aligned with docs/fe-integration-guide.md §6.1/§6.3, especially the
+// absence of `employee.read` for EMPLOYEE (it exposes every employee's PII).
 const rolePermissions: Record<string, readonly string[]> = {
   ADMIN: ["*"],
-  HR: ["dashboard.read", "employee.read", "employee.create", "employee.update", "employee.export", "department.read", "user.read", "audit_log.read", "leave_type.read", "leave_request.read", "leave_request.create", "leave_request.update", "leave_request.delete", "leave_request.decide", "leave_balance.read"],
-  EMPLOYEE: ["dashboard.read", "employee.read"],
+  HR: ["dashboard.read", "employee.read", "employee.create", "employee.update", "employee.export", "department.read", "user.read", "audit_log.read", "leave_type.read", "leave_request.read", "leave_request.create", "leave_request.update", "leave_request.delete", "leave_request.decide", "leave_balance.read", "attendance.read", "attendance.read_self", "attendance.record_self", "attendance.update", "attendance.export", "attendance.adjust.request", "attendance.adjust.decide", "attendance.summary.close", "shift.read", "shift.create", "shift.update", "shift.delete", "shift.assign", "holiday.read", "holiday.manage"],
+  EMPLOYEE: ["dashboard.read", "leave_request.read", "leave_request.create", "leave_request.update", "leave_type.read", "leave_balance.read", "attendance.read_self", "attendance.record_self", "attendance.adjust.request", "holiday.read", "shift.read"],
 };
 
 export function getPermissions(user: AuthUser | null) {

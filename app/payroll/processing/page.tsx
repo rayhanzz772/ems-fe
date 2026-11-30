@@ -52,14 +52,13 @@ import {
   TableStateRow,
   Tabs,
 } from "@/components/payroll/ui";
+import {
+  BankAccountBlock,
+  BankAccountCell,
+} from "@/components/payroll/bank-account";
 import { useAuth } from "@/hooks/use-auth";
 import { showError, showSuccess } from "@/lib/toast";
-import {
-  ApiError,
-  api,
-  getPaginationTotal,
-  type ApiResponse,
-} from "@/lib/api";
+import { ApiError, api, getPaginationTotal, type ApiResponse } from "@/lib/api";
 import {
   employeeName,
   formatCents,
@@ -161,7 +160,9 @@ export default function PayrollProcessingPage() {
   const [search, setSearch] = useState("");
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [confirmGenerate, setConfirmGenerate] = useState(false);
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(
+    null,
+  );
   const [detailItemId, setDetailItemId] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -289,8 +290,7 @@ export default function PayrollProcessingPage() {
     period_id: activePeriodId,
     scope_type: scopeType,
     scope_value: null,
-    employee_ids:
-      scopeType === "EMPLOYEE_LIST" ? selectedEmployees : undefined,
+    employee_ids: scopeType === "EMPLOYEE_LIST" ? selectedEmployees : undefined,
     notes: null,
   });
 
@@ -306,7 +306,9 @@ export default function PayrollProcessingPage() {
     },
     onError: (error) => {
       setPreviewError(
-        error instanceof ApiError ? error.message : "Unable to preview payroll.",
+        error instanceof ApiError
+          ? error.message
+          : "Unable to preview payroll.",
       );
     },
   });
@@ -327,7 +329,9 @@ export default function PayrollProcessingPage() {
     },
     onError: (error) => {
       const message =
-        error instanceof ApiError ? error.message : "Unable to generate payroll.";
+        error instanceof ApiError
+          ? error.message
+          : "Unable to generate payroll.";
       setConfirmGenerate(false);
       setPreviewError(message);
       showError("Payroll generation failed", message);
@@ -365,7 +369,9 @@ export default function PayrollProcessingPage() {
     },
     onError: (error) => {
       const message =
-        error instanceof ApiError ? error.message : "Unable to update payroll run.";
+        error instanceof ApiError
+          ? error.message
+          : "Unable to update payroll run.";
       setPendingAction(null);
       setActionError(message);
       showError("Payroll action failed", message);
@@ -424,7 +430,9 @@ export default function PayrollProcessingPage() {
       return;
     }
     if (scopeType === "EMPLOYEE_LIST" && !selectedEmployees.length) {
-      setPreviewError("Select at least one employee, or use the full payroll scope.");
+      setPreviewError(
+        "Select at least one employee, or use the full payroll scope.",
+      );
       return;
     }
     setPreviewError(null);
@@ -477,8 +485,8 @@ export default function PayrollProcessingPage() {
             <CardHeader className="border-b">
               <CardTitle>1. Select period and scope</CardTitle>
               <CardDescription>
-                Payroll requires closed attendance for the attendance month and an
-                active salary structure per employee.
+                Payroll requires closed attendance for the attendance month and
+                an active salary structure per employee.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -510,7 +518,12 @@ export default function PayrollProcessingPage() {
                     options={[
                       { value: "ALL", label: "All eligible employees" },
                       ...(canReadEmployees
-                        ? [{ value: "EMPLOYEE_LIST", label: "Selected employees" }]
+                        ? [
+                            {
+                              value: "EMPLOYEE_LIST",
+                              label: "Selected employees",
+                            },
+                          ]
                         : []),
                     ]}
                     ariaLabel="Payroll scope"
@@ -520,14 +533,18 @@ export default function PayrollProcessingPage() {
                   <Button
                     variant="outline"
                     onClick={startPreview}
-                    disabled={!canCreate || previewMutation.isPending || !activePeriodId}
+                    disabled={
+                      !canCreate || previewMutation.isPending || !activePeriodId
+                    }
                   >
                     <PlayIcon />
                     {previewMutation.isPending ? "Previewing…" : "Preview"}
                   </Button>
                   <Button
                     onClick={generate}
-                    disabled={!canCreate || !preview || calculateMutation.isPending}
+                    disabled={
+                      !canCreate || !preview || calculateMutation.isPending
+                    }
                   >
                     Generate payroll
                   </Button>
@@ -537,21 +554,31 @@ export default function PayrollProcessingPage() {
               {selectedPeriod && (
                 <div className="grid gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase">Window</p>
-                    <p className="text-sm font-medium">{formatPeriod(selectedPeriod)}</p>
+                    <p className="text-xs text-muted-foreground uppercase">
+                      Window
+                    </p>
+                    <p className="text-sm font-medium">
+                      {formatPeriod(selectedPeriod)}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase">Pay date</p>
+                    <p className="text-xs text-muted-foreground uppercase">
+                      Pay date
+                    </p>
                     <p className="text-sm font-medium">
                       {formatDate(selectedPeriod.pay_date)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase">Period status</p>
+                    <p className="text-xs text-muted-foreground uppercase">
+                      Period status
+                    </p>
                     <StatusBadge status={selectedPeriod.status} />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase">Eligible scope</p>
+                    <p className="text-xs text-muted-foreground uppercase">
+                      Eligible scope
+                    </p>
                     <p className="text-sm font-medium">
                       {scopeType === "ALL"
                         ? "All employees"
@@ -600,7 +627,8 @@ export default function PayrollProcessingPage() {
               {previewError && <ErrorNote>{previewError}</ErrorNote>}
               {!canCreate && (
                 <p className="text-sm text-muted-foreground">
-                  Your account can review payroll but cannot generate or submit it.
+                  Your account can review payroll but cannot generate or submit
+                  it.
                 </p>
               )}
             </CardContent>
@@ -611,14 +639,18 @@ export default function PayrollProcessingPage() {
               <CardHeader className="border-b">
                 <CardTitle>2. Preview result</CardTitle>
                 <CardDescription>
-                  {preview.calculated_count} of {preview.employee_count} employees could
-                  be calculated for {preview.period.name}. This preview wrote nothing.
+                  {preview.calculated_count} of {preview.employee_count}{" "}
+                  employees could be calculated for {preview.period.name}. This
+                  preview wrote nothing.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <Kpi label="Employees" value={preview.employee_count} />
-                  <Kpi label="Gross" value={<Money value={preview.totals.total_gross} />} />
+                  <Kpi
+                    label="Gross"
+                    value={<Money value={preview.totals.total_gross} />}
+                  />
                   <Kpi
                     label="Deductions"
                     value={<Money value={preview.totals.total_deduction} />}
@@ -634,12 +666,14 @@ export default function PayrollProcessingPage() {
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
                     <p className="flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
                       <AlertTriangleIcon className="size-4" />
-                      {preview.errors.length} employee(s) could not be calculated
+                      {preview.errors.length} employee(s) could not be
+                      calculated
                     </p>
                     <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                       {preview.errors.map((error) => (
                         <li key={error.employee_id}>
-                          {error.employee_code ?? error.employee_id}: {error.reason}
+                          {error.employee_code ?? error.employee_id}:{" "}
+                          {error.reason}
                         </li>
                       ))}
                     </ul>
@@ -677,7 +711,9 @@ export default function PayrollProcessingPage() {
                             <Money value={row.net_pay} />
                           </TableCell>
                           <TableCell className="max-w-[320px] text-xs text-muted-foreground">
-                            {row.warnings.length ? row.warnings.join(" · ") : "None"}
+                            {row.warnings.length
+                              ? row.warnings.join(" · ")
+                              : "None"}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -686,8 +722,8 @@ export default function PayrollProcessingPage() {
                 </div>
                 {preview.rows[0]?.lines?.length ? (
                   <p className="text-xs text-muted-foreground">
-                    Preview line amounts are returned in cents by the backend and are
-                    shown only in the generated run. Example line:{" "}
+                    Preview line amounts are returned in cents by the backend
+                    and are shown only in the generated run. Example line:{" "}
                     {preview.rows[0].lines[0].label} ={" "}
                     {formatCents(preview.rows[0].lines[0].amount_cents)}
                   </p>
@@ -696,7 +732,10 @@ export default function PayrollProcessingPage() {
                   <Button variant="outline" onClick={() => setPreview(null)}>
                     Discard preview
                   </Button>
-                  <Button onClick={generate} disabled={calculateMutation.isPending}>
+                  <Button
+                    onClick={generate}
+                    disabled={calculateMutation.isPending}
+                  >
                     <CheckCircle2Icon />
                     Generate payroll
                   </Button>
@@ -711,8 +750,8 @@ export default function PayrollProcessingPage() {
                 <div>
                   <CardTitle>3. Run history and review</CardTitle>
                   <CardDescription>
-                    Select a run to review employee-level results and advance the
-                    workflow.
+                    Select a run to review employee-level results and advance
+                    the workflow.
                   </CardDescription>
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -758,10 +797,14 @@ export default function PayrollProcessingPage() {
                   {runs.map((run) => (
                     <TableRow
                       key={run.id}
-                      data-state={selectedRunId === run.id ? "selected" : undefined}
+                      data-state={
+                        selectedRunId === run.id ? "selected" : undefined
+                      }
                     >
                       <TableCell className="pl-4">
-                        <div className="font-medium">{run.period?.name ?? "—"}</div>
+                        <div className="font-medium">
+                          {run.period?.name ?? "—"}
+                        </div>
                         <div className="text-xs text-muted-foreground">
                           {formatPeriod(run.period)}
                         </div>
@@ -856,7 +899,10 @@ export default function PayrollProcessingPage() {
                       <Button
                         size="sm"
                         onClick={() =>
-                          setPendingAction({ run: selectedRun, action: "submit" })
+                          setPendingAction({
+                            run: selectedRun,
+                            action: "submit",
+                          })
                         }
                       >
                         Submit for approval
@@ -866,7 +912,10 @@ export default function PayrollProcessingPage() {
                       <Button
                         size="sm"
                         onClick={() =>
-                          setPendingAction({ run: selectedRun, action: "finalize" })
+                          setPendingAction({
+                            run: selectedRun,
+                            action: "finalize",
+                          })
                         }
                       >
                         Finalize
@@ -888,7 +937,10 @@ export default function PayrollProcessingPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          setPendingAction({ run: selectedRun, action: "reopen" })
+                          setPendingAction({
+                            run: selectedRun,
+                            action: "reopen",
+                          })
                         }
                       >
                         Reopen
@@ -898,15 +950,17 @@ export default function PayrollProcessingPage() {
                 </div>
                 {selectedRun.status === "PENDING_APPROVAL" && (
                   <p className="text-xs text-muted-foreground">
-                    Submitted for approval. Only an authorised approver can decide; the
-                    creator cannot approve their own run.
+                    Submitted for approval. Only an authorised approver can
+                    decide; the creator cannot approve their own run.
                   </p>
                 )}
-                {selectedRun.status === "APPROVED" && selectedRun.created_by === user?.id && (
-                  <p className="text-xs text-muted-foreground">
-                    You created this run, so another authorised user must finalize it.
-                  </p>
-                )}
+                {selectedRun.status === "APPROVED" &&
+                  selectedRun.created_by === user?.id && (
+                    <p className="text-xs text-muted-foreground">
+                      You created this run, so another authorised user must
+                      finalize it.
+                    </p>
+                  )}
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -921,7 +975,8 @@ export default function PayrollProcessingPage() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Showing {filteredItems.length} of {itemTotal} employee records
+                    Showing {filteredItems.length} of {itemTotal} employee
+                    records
                   </p>
                 </div>
                 <div className="overflow-x-auto rounded-lg border">
@@ -936,12 +991,13 @@ export default function PayrollProcessingPage() {
                         <TableHead className="text-right">Tax</TableHead>
                         <TableHead className="text-right">BPJS</TableHead>
                         <TableHead className="text-right">Net</TableHead>
+                        <TableHead>Rekening tujuan</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       <TableStateRow
-                        colSpan={9}
+                        colSpan={10}
                         loading={itemsQuery.isLoading}
                         error={itemsQuery.error?.message}
                         empty={!filteredItems.length}
@@ -978,6 +1034,11 @@ export default function PayrollProcessingPage() {
                           <TableCell className="text-right font-medium">
                             <Money value={item.net_pay} />
                           </TableCell>
+                          <TableCell>
+                            <BankAccountCell
+                              snapshot={item.structure_snapshot}
+                            />
+                          </TableCell>
                           <TableCell className="text-right">
                             <Button
                               variant="ghost"
@@ -1012,8 +1073,9 @@ export default function PayrollProcessingPage() {
           <DialogHeader>
             <DialogTitle>Generate payroll for this period?</DialogTitle>
             <DialogDescription>
-              The backend will create a payroll run with frozen rows. Existing active
-              runs for the same period cause a conflict; recalculate or void them first.
+              The backend will create a payroll run with frozen rows. Existing
+              active runs for the same period cause a conflict; recalculate or
+              void them first.
             </DialogDescription>
           </DialogHeader>
           {preview && (
@@ -1025,14 +1087,16 @@ export default function PayrollProcessingPage() {
               </p>
               {preview.errors.length > 0 && (
                 <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {preview.errors.length} employee(s) will be skipped because the backend
-                  reported errors.
+                  {preview.errors.length} employee(s) will be skipped because
+                  the backend reported errors.
                 </p>
               )}
             </div>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button
               onClick={() => calculateMutation.mutate()}
               disabled={calculateMutation.isPending}
@@ -1048,7 +1112,9 @@ export default function PayrollProcessingPage() {
         onOpenChange={(open) => !open && setPendingAction(null)}
         title={pendingAction ? actionCopy[pendingAction.action].title : ""}
         description={
-          pendingAction ? actionCopy[pendingAction.action].description : undefined
+          pendingAction
+            ? actionCopy[pendingAction.action].description
+            : undefined
         }
         confirmLabel={
           pendingAction ? actionCopy[pendingAction.action].confirm : "Confirm"
@@ -1072,8 +1138,8 @@ export default function PayrollProcessingPage() {
       >
         {pendingAction && (
           <p className="text-xs text-muted-foreground">
-            {pendingAction.run.period?.name} · {pendingAction.run.item_count} employees ·{" "}
-            net <Money value={pendingAction.run.total_net} />
+            {pendingAction.run.period?.name} · {pendingAction.run.item_count}{" "}
+            employees · net <Money value={pendingAction.run.total_net} />
           </p>
         )}
       </ConfirmDialog>
@@ -1099,7 +1165,9 @@ export default function PayrollProcessingPage() {
             <PayrollBreakdown item={detailQuery.data} />
           ) : null}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Close
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1131,7 +1199,9 @@ function PayrollBreakdown({ item }: { item: PayrollItem }) {
               className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm"
             >
               <span className="min-w-0 truncate">
-                {line.label_snapshot ?? line.label ?? line.component_code_snapshot}
+                {line.label_snapshot ??
+                  line.label ??
+                  line.component_code_snapshot}
               </span>
               <Money value={line.amount} />
             </div>
@@ -1170,6 +1240,13 @@ function PayrollBreakdown({ item }: { item: PayrollItem }) {
         </div>
       </div>
 
+      <BankAccountBlock
+        snapshot={item.structure_snapshot}
+        runLocked={
+          item.run?.status === "FINALIZED" || item.run?.status === "PAID"
+        }
+      />
+
       {section("Earnings", earnings, item.total_earning)}
       {section("Deductions", deductions, item.total_deduction)}
       {company.length > 0 && section("Company contributions", company)}
@@ -1180,7 +1257,9 @@ function PayrollBreakdown({ item }: { item: PayrollItem }) {
 
       {sources.length > 0 && (
         <div className="rounded-lg border p-3 text-xs text-muted-foreground">
-          <p className="mb-1 font-medium text-foreground">Regulation snapshots</p>
+          <p className="mb-1 font-medium text-foreground">
+            Regulation snapshots
+          </p>
           {sources.map((source) => (
             <p key={`${source.kind}-${source.effective_from}`}>
               {source.kind} · effective {formatDate(source.effective_from)} ·{" "}

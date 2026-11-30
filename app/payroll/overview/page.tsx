@@ -282,7 +282,10 @@ export default function PayrollOverviewPage() {
                     year: "numeric",
                   })}
                 </p>
-                <StatusBadge status={currentPeriod.status} />
+                <StatusBadge
+                  status={currentPeriod.status}
+                  className="mt-1 w-fit self-start"
+                />
               </>
             ) : (
               <p className="text-sm text-muted-foreground">

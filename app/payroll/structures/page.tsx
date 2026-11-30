@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  EllipsisVerticalIcon,
   HistoryIcon,
   PlusIcon,
   SearchIcon,
@@ -24,6 +25,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Label,
   SelectMenu,
@@ -467,43 +472,39 @@ export default function SalaryStructuresPage() {
                     <StatusBadge status={structure.status} />
                   </TableCell>
                   <TableCell className="pr-4 text-right">
-                    <div className="flex justify-end gap-1">
-                      {canManage && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEdit(structure)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Assign components to ${employeeName(structure.employee)}`}
-                            onClick={() => openAssign(structure)}
-                          >
-                            <SlidersHorizontalIcon />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={toggleMutation.isPending}
-                            onClick={() => toggleMutation.mutate(structure)}
-                          >
-                            {structure.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                          </Button>
-                        </>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="View structure history"
-                        onClick={() => setHistoryFor(structure)}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        aria-label={`Actions for ${employeeName(structure.employee)}`}
+                        render={<Button variant="ghost" size="icon-sm" />}
                       >
-                        <HistoryIcon />
-                      </Button>
-                    </div>
+                        <EllipsisVerticalIcon />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        {canManage && (
+                          <>
+                            <DropdownMenuItem onClick={() => openEdit(structure)}>
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openAssign(structure)}>
+                              <SlidersHorizontalIcon />
+                              Assign components
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={toggleMutation.isPending}
+                              onClick={() => toggleMutation.mutate(structure)}
+                            >
+                              {structure.status === "ACTIVE"
+                                ? "Deactivate"
+                                : "Activate"}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        <DropdownMenuItem onClick={() => setHistoryFor(structure)}>
+                          <HistoryIcon />
+                          View history
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -682,11 +683,16 @@ export default function SalaryStructuresPage() {
 
           <details className="rounded-lg border p-3">
             <summary className="cursor-pointer text-sm font-medium">
-              Bank details (optional)
+              Rekening bank (opsional)
             </summary>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Disimpan di struktur gaji dan dibekukan ke payroll saat run dihitung.
+              Mengubah rekening di sini tidak mengubah run yang sudah ada — recalculate
+              run (DRAFT/CALCULATED/REJECTED/REOPENED) agar snapshot-nya ikut terbaru.
+            </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="structure-bank">Bank</Label>
+                <Label htmlFor="structure-bank">Bank Name</Label>
                 <Input
                   id="structure-bank"
                   value={form.bank_name}
@@ -699,7 +705,7 @@ export default function SalaryStructuresPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="structure-account">Account number</Label>
+                <Label htmlFor="structure-account">Bank Account Number</Label>
                 <Input
                   id="structure-account"
                   value={form.bank_account_number}
@@ -712,7 +718,7 @@ export default function SalaryStructuresPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="structure-holder">Account holder</Label>
+                <Label htmlFor="structure-holder">Account Holder</Label>
                 <Input
                   id="structure-holder"
                   value={form.bank_account_holder}

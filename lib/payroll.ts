@@ -72,6 +72,45 @@ export function statusLabel(value: string | null | undefined) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+export type BankAccount = {
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  complete: boolean;
+};
+
+/** Bank fields live on the salary structure and are frozen into the item snapshot. */
+export function getBankAccount(
+  snapshot: Record<string, unknown> | null | undefined,
+): BankAccount {
+  const read = (key: string) => {
+    const value = snapshot?.[key];
+    return typeof value === "string" && value.trim() ? value.trim() : "-";
+  };
+  const account = {
+    bank_name: read("bank_name"),
+    bank_account_number: read("bank_account_number"),
+    bank_account_holder: read("bank_account_holder"),
+  };
+  return {
+    ...account,
+    complete: Object.values(account).every((value) => value !== "-"),
+  };
+}
+
+export const MISSING_BANK_HINT =
+  "Isi rekening di Salary Structure lalu recalculate run (status DRAFT/CALCULATED/REJECTED/REOPENED).";
+
+/** Backend 409 text: "Bank account missing for: EMP22, EMP23. Update ..." */
+export function parseMissingBankCodes(message: string) {
+  const match = /Bank account missing for:\s*([^.]*)/i.exec(message);
+  if (!match) return [];
+  return match[1]
+    .split(",")
+    .map((code) => code.trim())
+    .filter(Boolean);
+}
+
 export function listParams(params: Record<string, string | number | boolean | undefined>) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

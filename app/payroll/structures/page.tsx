@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EllipsisVerticalIcon,
   HistoryIcon,
+  PencilIcon,
   PlusIcon,
+  PowerIcon,
   SearchIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
@@ -53,12 +55,7 @@ import {
 } from "@/components/payroll/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { showError, showSuccess } from "@/lib/toast";
-import {
-  ApiError,
-  api,
-  getPaginationTotal,
-  type ApiResponse,
-} from "@/lib/api";
+import { ApiError, api, getPaginationTotal, type ApiResponse } from "@/lib/api";
 import {
   employeeName,
   formatDate,
@@ -233,14 +230,20 @@ export default function SalaryStructuresPage() {
       );
     },
     onSuccess: () => {
-      showSuccess(editing ? "Salary structure updated" : "Salary structure created");
+      showSuccess(
+        editing ? "Salary structure updated" : "Salary structure created",
+      );
       setFormOpen(false);
       setEditing(null);
       setForm(emptyForm);
-      void queryClient.invalidateQueries({ queryKey: ["payroll", "structures"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["payroll", "structures"],
+      });
     },
     onError: (error) => {
-      setFormError(error instanceof Error ? error.message : "Unable to save structure.");
+      setFormError(
+        error instanceof Error ? error.message : "Unable to save structure.",
+      );
     },
   });
 
@@ -253,7 +256,9 @@ export default function SalaryStructuresPage() {
     onSuccess: () => {
       showSuccess("Structure status updated");
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: ["payroll", "structures"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["payroll", "structures"],
+      });
     },
     onError: (error) => {
       const message =
@@ -286,7 +291,9 @@ export default function SalaryStructuresPage() {
       showSuccess("Structure components saved");
       setAssigning(null);
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: ["payroll", "structures"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["payroll", "structures"],
+      });
     },
     onError: (error) => {
       const message =
@@ -412,21 +419,38 @@ export default function SalaryStructuresPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4 px-0">
-          <Table>
+          <Table className="min-w-[960px]">
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Employee</TableHead>
-                <TableHead className="text-right">Base salary</TableHead>
-                <TableHead>Effective period</TableHead>
-                <TableHead>Components</TableHead>
-                <TableHead>NPWP</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-4 text-right">Actions</TableHead>
+                <TableHead scope="col" className="w-14 pl-4 text-center">
+                  No.
+                </TableHead>
+                <TableHead scope="col" className="w-[24%] pl-4">
+                  Employee
+                </TableHead>
+                <TableHead scope="col" className="w-36 text-right">
+                  Base salary
+                </TableHead>
+                <TableHead scope="col" className="w-44">
+                  Effective period
+                </TableHead>
+                <TableHead scope="col" className="w-28">
+                  Components
+                </TableHead>
+                <TableHead scope="col" className="w-32">
+                  NPWP
+                </TableHead>
+                <TableHead scope="col" className="w-28">
+                  Status
+                </TableHead>
+                <TableHead scope="col" className="w-20 pr-4 text-right">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableStateRow
-                colSpan={7}
+                colSpan={8}
                 loading={structuresQuery.isLoading}
                 error={structuresQuery.error?.message}
                 empty={!filtered.length}
@@ -443,14 +467,18 @@ export default function SalaryStructuresPage() {
                   ) : undefined
                 }
               />
-              {filtered.map((structure) => (
+              {filtered.map((structure, index) => (
                 <TableRow key={structure.id}>
+                  <TableCell className="pl-4 text-center tabular-nums text-muted-foreground">
+                    {(page - 1) * perPage + index + 1}
+                  </TableCell>
                   <TableCell className="pl-4">
                     <div className="font-medium">
                       {employeeName(structure.employee)}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {structure.employee?.employee_code ?? structure.employee_id}
+                      {structure.employee?.employee_code ??
+                        structure.employee_id}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
@@ -482,10 +510,15 @@ export default function SalaryStructuresPage() {
                       <DropdownMenuContent align="end" className="w-56">
                         {canManage && (
                           <>
-                            <DropdownMenuItem onClick={() => openEdit(structure)}>
+                            <DropdownMenuItem
+                              onClick={() => openEdit(structure)}
+                            >
+                              <PencilIcon />
                               Edit
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openAssign(structure)}>
+                            <DropdownMenuItem
+                              onClick={() => openAssign(structure)}
+                            >
                               <SlidersHorizontalIcon />
                               Assign components
                             </DropdownMenuItem>
@@ -493,13 +526,16 @@ export default function SalaryStructuresPage() {
                               disabled={toggleMutation.isPending}
                               onClick={() => toggleMutation.mutate(structure)}
                             >
+                              <PowerIcon />
                               {structure.status === "ACTIVE"
                                 ? "Deactivate"
                                 : "Activate"}
                             </DropdownMenuItem>
                           </>
                         )}
-                        <DropdownMenuItem onClick={() => setHistoryFor(structure)}>
+                        <DropdownMenuItem
+                          onClick={() => setHistoryFor(structure)}
+                        >
                           <HistoryIcon />
                           View history
                         </DropdownMenuItem>
@@ -566,8 +602,8 @@ export default function SalaryStructuresPage() {
               )}
               {!canReadEmployees && (
                 <p className="text-xs text-muted-foreground">
-                  Employee directory is not available for this account; enter the
-                  employee ID directly.
+                  Employee directory is not available for this account; enter
+                  the employee ID directly.
                 </p>
               )}
             </div>
@@ -598,7 +634,9 @@ export default function SalaryStructuresPage() {
                   }))
                 }
               />
-              <p className="text-xs text-muted-foreground">Leave blank for ongoing.</p>
+              <p className="text-xs text-muted-foreground">
+                Leave blank for ongoing.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="structure-salary">Base salary</Label>
@@ -675,8 +713,8 @@ export default function SalaryStructuresPage() {
                   : "effective date not set"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Assigned earnings and deductions appear after saving. Official payroll
-                values are calculated only by the backend.
+                Assigned earnings and deductions appear after saving. Official
+                payroll values are calculated only by the backend.
               </p>
             </div>
           </div>
@@ -686,9 +724,10 @@ export default function SalaryStructuresPage() {
               Rekening bank (opsional)
             </summary>
             <p className="mt-2 text-xs text-muted-foreground">
-              Disimpan di struktur gaji dan dibekukan ke payroll saat run dihitung.
-              Mengubah rekening di sini tidak mengubah run yang sudah ada — recalculate
-              run (DRAFT/CALCULATED/REJECTED/REOPENED) agar snapshot-nya ikut terbaru.
+              Disimpan di struktur gaji dan dibekukan ke payroll saat run
+              dihitung. Mengubah rekening di sini tidak mengubah run yang sudah
+              ada — recalculate run (DRAFT/CALCULATED/REJECTED/REOPENED) agar
+              snapshot-nya ikut terbaru.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
@@ -735,15 +774,24 @@ export default function SalaryStructuresPage() {
 
           {formError && <ErrorNote>{formError}</ErrorNote>}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button onClick={submit} disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : editing ? "Save changes" : "Create structure"}
+              {saveMutation.isPending
+                ? "Saving…"
+                : editing
+                  ? "Save changes"
+                  : "Create structure"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(assigning)} onOpenChange={(open) => !open && setAssigning(null)}>
+      <Dialog
+        open={Boolean(assigning)}
+        onOpenChange={(open) => !open && setAssigning(null)}
+      >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Assign salary components</DialogTitle>
@@ -760,10 +808,7 @@ export default function SalaryStructuresPage() {
               {components.map((component) => {
                 const selected = component.id in selectedComponents;
                 return (
-                  <div
-                    key={component.id}
-                    className="rounded-lg border p-3"
-                  >
+                  <div key={component.id} className="rounded-lg border p-3">
                     <label className="flex items-center justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">
@@ -829,7 +874,9 @@ export default function SalaryStructuresPage() {
           )}
           {actionError && <ErrorNote>{actionError}</ErrorNote>}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button
               onClick={() => assignMutation.mutate()}
               disabled={
@@ -887,7 +934,9 @@ export default function SalaryStructuresPage() {
             <EmptyState compact title="No history" />
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Close
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

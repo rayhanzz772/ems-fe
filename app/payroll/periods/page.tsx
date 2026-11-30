@@ -3,7 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightIcon, CalendarPlusIcon, PencilIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CalendarPlusIcon,
+  EllipsisVerticalIcon,
+  LockIcon,
+  LockOpenIcon,
+  PencilIcon,
+} from "lucide-react";
 
 import { AccessDenied } from "@/components/access-denied";
 import {
@@ -20,6 +27,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Label,
   SelectMenu,
@@ -43,17 +54,8 @@ import {
 } from "@/components/payroll/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { showError, showSuccess } from "@/lib/toast";
-import {
-  ApiError,
-  api,
-  getPaginationTotal,
-  type ApiResponse,
-} from "@/lib/api";
-import {
-  formatDate,
-  listParams,
-  type PayPeriod,
-} from "@/lib/payroll";
+import { ApiError, api, getPaginationTotal, type ApiResponse } from "@/lib/api";
+import { formatDate, listParams, type PayPeriod } from "@/lib/payroll";
 
 type PeriodForm = {
   name: string;
@@ -115,7 +117,9 @@ export default function PayrollPeriodsPage() {
   const rows = periodsQuery.data?.rows ?? [];
   const total = periodsQuery.data?.total ?? 0;
   const openCount = rows.filter((period) => period.status === "OPEN").length;
-  const closedCount = rows.filter((period) => period.status === "CLOSED").length;
+  const closedCount = rows.filter(
+    (period) => period.status === "CLOSED",
+  ).length;
 
   const years = useMemo(() => {
     const current = new Date().getFullYear();
@@ -143,7 +147,9 @@ export default function PayrollPeriodsPage() {
       );
     },
     onSuccess: () => {
-      showSuccess(editing ? "Payroll period updated" : "Payroll period created");
+      showSuccess(
+        editing ? "Payroll period updated" : "Payroll period created",
+      );
       setFormOpen(false);
       setEditing(null);
       setForm(emptyForm);
@@ -153,7 +159,9 @@ export default function PayrollPeriodsPage() {
       });
     },
     onError: (error) => {
-      setFormError(error instanceof Error ? error.message : "Unable to save period.");
+      setFormError(
+        error instanceof Error ? error.message : "Unable to save period.",
+      );
     },
   });
 
@@ -199,7 +207,12 @@ export default function PayrollPeriodsPage() {
   };
 
   const submit = () => {
-    if (!form.name.trim() || !form.start_date || !form.end_date || !form.pay_date) {
+    if (
+      !form.name.trim() ||
+      !form.start_date ||
+      !form.end_date ||
+      !form.pay_date
+    ) {
       setFormError("Name, start date, end date and pay date are required.");
       return;
     }
@@ -303,7 +316,9 @@ export default function PayrollPeriodsPage() {
               />
               {rows.map((period) => (
                 <TableRow key={period.id}>
-                  <TableCell className="pl-4 font-medium">{period.name}</TableCell>
+                  <TableCell className="pl-4 font-medium">
+                    {period.name}
+                  </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {formatDate(period.start_date)}
                   </TableCell>
@@ -320,38 +335,46 @@ export default function PayrollPeriodsPage() {
                     {period.note ?? "—"}
                   </TableCell>
                   <TableCell className="pr-4 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        nativeButton={false}
-                        render={
-                          <Link href={`/payroll/processing?period=${period.id}`} />
-                        }
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        aria-label={`Actions for ${period.name}`}
+                        render={<Button variant="ghost" size="icon-sm" />}
                       >
-                        Process
-                        <ArrowRightIcon data-icon="inline-end" />
-                      </Button>
-                      {canManage && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Edit ${period.name}`}
-                            onClick={() => openEdit(period)}
-                          >
-                            <PencilIcon />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setStatusTarget(period)}
-                          >
-                            {period.status === "OPEN" ? "Close" : "Reopen"}
-                          </Button>
-                        </>
-                      )}
-                    </div>
+                        <EllipsisVerticalIcon />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem
+                          render={
+                            <Link
+                              href={`/payroll/processing?period=${period.id}`}
+                            />
+                          }
+                        >
+                          <ArrowRightIcon />
+                          Process
+                        </DropdownMenuItem>
+                        {canManage && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => openEdit(period)}
+                            >
+                              <PencilIcon />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setStatusTarget(period)}
+                            >
+                              {period.status === "OPEN" ? (
+                                <LockIcon />
+                              ) : (
+                                <LockOpenIcon />
+                              )}
+                              {period.status === "OPEN" ? "Close" : "Reopen"}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -385,7 +408,10 @@ export default function PayrollPeriodsPage() {
                 id="period-name"
                 value={form.name}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, name: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    name: event.target.value,
+                  }))
                 }
                 placeholder="Payroll November 2026"
               />
@@ -438,7 +464,10 @@ export default function PayrollPeriodsPage() {
                 id="period-note"
                 value={form.note}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, note: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    note: event.target.value,
+                  }))
                 }
                 rows={3}
                 placeholder="Optional operational note"
@@ -447,9 +476,15 @@ export default function PayrollPeriodsPage() {
           </div>
           {formError && <ErrorNote>{formError}</ErrorNote>}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button onClick={submit} disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : editing ? "Save changes" : "Create period"}
+              {saveMutation.isPending
+                ? "Saving…"
+                : editing
+                  ? "Save changes"
+                  : "Create period"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -462,7 +497,9 @@ export default function PayrollPeriodsPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {statusTarget?.status === "OPEN" ? "Close payroll period?" : "Reopen payroll period?"}
+              {statusTarget?.status === "OPEN"
+                ? "Close payroll period?"
+                : "Reopen payroll period?"}
             </DialogTitle>
             <DialogDescription>
               {statusTarget?.status === "OPEN"
@@ -471,9 +508,13 @@ export default function PayrollPeriodsPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
             <Button
-              onClick={() => statusTarget && statusMutation.mutate(statusTarget)}
+              onClick={() =>
+                statusTarget && statusMutation.mutate(statusTarget)
+              }
               disabled={statusMutation.isPending}
             >
               {statusMutation.isPending

@@ -40,7 +40,7 @@ for (const entry of await readdir(serverDir)) {
   if (entry !== "node.exe") await rm(path.join(serverDir, entry), { recursive: true, force: true });
 }
 
-await cp(standalone, serverDir, { recursive: true });
+await cp(standalone, serverDir, { recursive: true, dereference: true });
 await cp(path.join(root, ".next", "static"), path.join(serverDir, ".next", "static"), {
   recursive: true,
 });

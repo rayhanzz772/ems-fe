@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Eye, RotateCw } from "lucide-react";
-import {
-  ApiError,
-  api,
-  getPaginationTotal,
-  type ApiResponse,
-} from "@/lib/api";
+import { ApiError, api, getPaginationTotal, type ApiResponse } from "@/lib/api";
 import {
   Button,
   Card,
@@ -66,7 +61,10 @@ function StatusBadge({ day }: { day: AttendanceDay }) {
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.className}`}
     >
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${meta.dot}`} />
+      <span
+        aria-hidden="true"
+        className={`size-1.5 rounded-full ${meta.dot}`}
+      />
       {meta.label}
     </span>
   );
@@ -226,11 +224,7 @@ export function SummariesTab({ canClose, canExport }: SummariesTabProps) {
 
   const detailRows = detail
     ? ([
-        [
-          "Work days",
-          detail.summary.work_days,
-          detail.calculated.work_days,
-        ],
+        ["Work days", detail.summary.work_days, detail.calculated.work_days],
         [
           "Present",
           detail.summary.present_days,
@@ -267,7 +261,7 @@ export function SummariesTab({ canClose, canExport }: SummariesTabProps) {
             <div className="flex shrink-0 flex-wrap gap-2">
               {canExport && (
                 <Button
-                  variant="outline"
+                  variant="csv"
                   size="sm"
                   disabled={exporting}
                   onClick={() => void exportCsv()}
@@ -629,7 +623,9 @@ export function SummariesTab({ canClose, canExport }: SummariesTabProps) {
             </div>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Close
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

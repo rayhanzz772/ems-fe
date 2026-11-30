@@ -129,7 +129,8 @@ export function Header() {
     pathname === "/holidays" ||
     pathname === "/audit-logs" ||
     pathname === "/api-documentation" ||
-    pathname === "/roles";
+    pathname === "/roles" ||
+    pathname.startsWith("/payroll");
   const showLogo = pathname === "/login" || pathname === "/register";
 
   useEffect(() => {
@@ -180,6 +181,17 @@ export function Header() {
     "/audit-logs": { section: "System", label: "Audit Log" },
     "/api-documentation": { section: "System", label: "API Docs" },
     "/roles": { section: "Management", label: "Roles" },
+    "/payroll": { section: "Payroll", label: "Overview" },
+    "/payroll/overview": { section: "Payroll", label: "Overview" },
+    "/payroll/salary-components": { section: "Payroll", label: "Salary Components" },
+    "/payroll/structures": { section: "Payroll", label: "Salary Structures" },
+    "/payroll/periods": { section: "Payroll", label: "Payroll Periods" },
+    "/payroll/processing": { section: "Payroll", label: "Processing" },
+    "/payroll/approvals": { section: "Payroll", label: "Approvals" },
+    "/payroll/payslips": { section: "Payroll", label: "Payslips" },
+    "/payroll/payments": { section: "Payroll", label: "Payments" },
+    "/payroll/reports": { section: "Payroll", label: "Reports" },
+    "/payroll/settings": { section: "Payroll", label: "Settings" },
   }[pathname];
 
   return (
@@ -219,7 +231,9 @@ export function Header() {
                       ? "/dashboard"
                       : breadcrumb.section === "Management"
                         ? "/users"
-                        : "/audit-logs"
+                        : breadcrumb.section === "Payroll"
+                          ? "/payroll/overview"
+                          : "/audit-logs"
                   }
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >

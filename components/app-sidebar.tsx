@@ -16,6 +16,16 @@ import {
   ClipboardMinus,
   FileCodeCorner,
   KeyRound,
+  Wallet,
+  Coins,
+  Layers,
+  CalendarRange,
+  PlayCircle,
+  BadgeCheck,
+  ReceiptText,
+  Banknote,
+  ChartColumn,
+  Settings2,
   type LucideIcon,
   ChevronRight,
 } from "lucide-react";
@@ -128,6 +138,71 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    label: "Payroll",
+    items: [
+      {
+        title: "Overview",
+        href: "/payroll/overview",
+        icon: Wallet,
+        permission: "payroll.read",
+      },
+      {
+        title: "Salary Components",
+        href: "/payroll/salary-components",
+        icon: Coins,
+        permission: "payroll.read",
+      },
+      {
+        title: "Salary Structures",
+        href: "/payroll/structures",
+        icon: Layers,
+        permission: "payroll.read",
+      },
+      {
+        title: "Payroll Periods",
+        href: "/payroll/periods",
+        icon: CalendarRange,
+        permission: "payroll.read",
+      },
+      {
+        title: "Processing",
+        href: "/payroll/processing",
+        icon: PlayCircle,
+        permission: "payroll.run.create",
+      },
+      {
+        title: "Approvals",
+        href: "/payroll/approvals",
+        icon: BadgeCheck,
+        permission: "payroll.run.approve",
+      },
+      {
+        title: "Payslips",
+        href: "/payroll/payslips",
+        icon: ReceiptText,
+        permission: "payroll.payslip.read_self",
+      },
+      {
+        title: "Payments",
+        href: "/payroll/payments",
+        icon: Banknote,
+        permission: "payroll.read",
+      },
+      {
+        title: "Reports",
+        href: "/payroll/reports",
+        icon: ChartColumn,
+        permission: "payroll.read",
+      },
+      {
+        title: "Settings",
+        href: "/payroll/settings",
+        icon: Settings2,
+        permission: "payroll.config.manage",
+      },
+    ],
+  },
+  {
     label: "System",
     items: [
       {
@@ -163,7 +238,8 @@ export function AppSidebar() {
     pathname.startsWith("/holidays") ||
     pathname.startsWith("/audit-logs") ||
     pathname.startsWith("/api-documentation") ||
-    pathname.startsWith("/roles");
+    pathname.startsWith("/roles") ||
+    pathname.startsWith("/payroll");
 
   if (!isWorkspaceRoute) return null;
   const userInitials = user?.email
